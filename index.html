@@ -264,7 +264,7 @@
 
   <main class="container">
     <section class="kpi-grid">
-      <div class="kpi"><div class="label">Jenis Sarpras</div><div class="val" id="kpiJenis">-</div><div class="sub">Terdaftar di master_inventaris</div></div>
+      <div class="kpi"><div class="label">Jenis Sarpras</div><div class="val" id="kpiJenis">-</div><div class="sub">Terdaftar di inventaris</div></div>
       <div class="kpi"><div class="label">Total Unit Fisik</div><div class="val" id="kpiTotal">-</div><div class="sub" id="kpiBaik">Kondisi baik: -</div></div>
       <div class="kpi"><div class="label">Sedang Dipinjam</div><div class="val" id="kpiPinjam">-</div><div class="sub" id="kpiTransaksiAktif">0 transaksi aktif</div></div>
       <div class="kpi"><div class="label">Total Pengembalian</div><div class="val" id="kpiKembali">-</div><div class="sub">Arsip tercatat di pengembalian</div></div>
@@ -338,7 +338,7 @@
 
     <section class="panel" id="panel-tambah">
       <div class="card">
-        <div class="card-head"><div><h2>Tambah Inventaris Baru (Pengurus)</h2><p>Menambah baris baru ke <code>master_inventaris</code>.</p></div></div>
+        <div class="card-head"><div><h2>Tambah Inventaris Baru (Pengurus)</h2><p>Menambah baris baru ke <code>inventaris</code>.</p></div></div>
         <form id="formTambah" class="form-grid">
           <div class="field"><label for="t_kode">Kode Barang</label><input id="t_kode" type="text" required /></div>
           <div class="field"><label for="t_satuan">Satuan</label><input id="t_satuan" type="text" value="pcs" required /></div>
@@ -356,7 +356,7 @@
             <div class="foto-preview-wrap"><img id="t_preview" alt="Pratinjau foto inventaris" /><div><div class="foto-meta" id="t_info">Belum ada foto dipilih.</div><button type="button" class="btn btn-soft" id="t_hapus" style="display:none;margin-top:6px;">Hapus Foto</button></div></div>
           </div>
           <div class="field full"><label for="t_ket">Keterangan</label><textarea id="t_ket" rows="2"></textarea></div>
-          <div class="field full"><button type="submit" class="btn btn-primary" id="t_submit">Simpan ke Master Inventaris</button></div>
+          <div class="field full"><button type="submit" class="btn btn-primary" id="t_submit">Simpan ke Inventaris</button></div>
         </form>
         <div class="msg" id="t_msg"></div>
       </div>
@@ -395,7 +395,6 @@
     const CACHE_KEY = 'petanque_sidoarjo_cache_v1';
     const CACHE_TTL_MS = 3 * 60 * 1000;
 
-    // Fallback logo aman tanpa inline error yang memblokir
     const logoImg = document.getElementById('logoImg');
     const logoFallback = document.getElementById('logoFallback');
     logoImg.addEventListener('error', () => {
@@ -403,7 +402,6 @@
       logoFallback.style.display = 'grid';
     });
 
-    // Pasang navigasi tab lebih dulu agar selalu bisa diklik
     function aktifkanTab(namaTab) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === namaTab));
       document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + namaTab));
@@ -418,25 +416,40 @@
     document.getElementById('p_tanggal').value = todayStr();
     document.getElementById('k_tanggal').value = todayStr();
 
+    function extractDriveId(url) {
+      const s = String(url || '').trim();
+      return (s.match(/\/d\/([a-zA-Z0-9_-]+)/) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/) || [])[1] || '';
+    }
+    function ambilFotoUrl(row) {
+      if (!row) return '';
+      return String(
+        row.foto_url ||
+        row.foto_pinjam_url ||
+        row.foto_kembali_url ||
+        row.foto ||
+        row.link_foto ||
+        row.bukti_foto ||
+        ''
+      ).trim();
+    }
+    function normalisasiFotoUrl(url) {
+      const clean = String(url || '').trim();
+      const id = extractDriveId(clean);
+      return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w900` : clean;
+    }
+
     const lightbox = document.getElementById('lightbox');
     function bukaFoto(url, caption) {
-      if (!url) return;
-      document.getElementById('lbImg').src = normalisasiFotoUrl(url);
+      const clean = String(url || '').trim();
+      if (!clean) return;
+      document.getElementById('lbImg').src = normalisasiFotoUrl(clean);
       document.getElementById('lbCaption').textContent = caption || 'Bukti Foto';
-      document.getElementById('lbLink').href = url;
+      document.getElementById('lbLink').href = clean;
       lightbox.classList.add('open');
     }
     document.getElementById('lbClose').addEventListener('click', () => lightbox.classList.remove('open'));
     lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.classList.remove('open'); });
 
-    function extractDriveId(url) {
-      const s = String(url || '');
-      return (s.match(/\/d\/([a-zA-Z0-9_-]+)/) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/) || [])[1] || '';
-    }
-    function normalisasiFotoUrl(url) {
-      const id = extractDriveId(url);
-      return id ? `https://lh3.googleusercontent.com/d/${id}=w900` : url;
-    }
     function setMsg(id, type, text) {
       const el = document.getElementById(id);
       el.className = 'msg ' + type;
@@ -528,13 +541,14 @@
         const total = Number(it.total_unit || 0);
         const sedangPinjam = dipinjamMap[String(it.kode || '').trim()] || 0;
         const tersedia = Math.max(0, total - sedangPinjam);
-        const imgUrl = it.foto_url ? normalisasiFotoUrl(it.foto_url) : '';
+        const rawFoto = ambilFotoUrl(it);
+        const imgUrl = rawFoto ? normalisasiFotoUrl(rawFoto) : '';
         const thumbHtml = imgUrl
           ? `<img src="${imgUrl}" alt="${escapeHtml(it.nama)}" loading="lazy" />`
           : `<div class="thumb-placeholder"><strong>${escapeHtml(it.kode)}</strong>Belum ada foto di Sheets</div>`;
         return `
           <article class="item-card">
-            <div class="thumb-wrap" onclick="bukaFoto('${escapeAttr(it.foto_url || '')}','${escapeAttr(it.kode + ' — ' + it.nama)}')">${thumbHtml}</div>
+            <div class="thumb-wrap" onclick="bukaFoto('${escapeAttr(rawFoto)}','${escapeAttr(it.kode + ' — ' + it.nama)}')">${thumbHtml}</div>
             <div class="item-body">
               <div class="item-top"><span class="kode">${escapeHtml(it.kode || '-')}</span><span class="kat">${escapeHtml(it.kategori || '-')}</span></div>
               <h3 class="item-title">${escapeHtml(it.nama || '-')}</h3>
@@ -595,7 +609,8 @@
         ? rowsPinjam.map(p => {
             const st = String(p.status || 'Dipinjam');
             const badge = st.toLowerCase() === 'dikembalikan' ? 'badge-ok' : 'badge-warn';
-            const foto = p.foto_url ? `<button type="button" class="btn btn-soft" style="padding:4px 9px;font-size:12px;" onclick="bukaFoto('${escapeAttr(p.foto_url)}','${escapeAttr(p.id_pinjam + ' — ' + p.nama)}')">Lihat</button>` : '-';
+            const rawFoto = ambilFotoUrl(p);
+            const foto = rawFoto ? `<button type="button" class="btn btn-soft" style="padding:4px 9px;font-size:12px;" onclick="bukaFoto('${escapeAttr(rawFoto)}','${escapeAttr(p.id_pinjam + ' — ' + p.nama)}')">Lihat</button>` : '-';
             return `<tr><td><b>${escapeHtml(p.id_pinjam || '-')}</b></td><td>${escapeHtml(p.tanggal || '-')}</td><td>${escapeHtml(p.nama || '-')}</td><td>${escapeHtml(p.kode_barang || '')} ${escapeHtml(p.nama_barang || '')}</td><td>${escapeHtml(p.jumlah || 0)}</td><td><span class="badge ${badge}">${escapeHtml(st)}</span></td><td>${foto}</td></tr>`;
           }).join('')
         : '<tr><td colspan="7" style="color:var(--muted);">Belum ada data peminjaman.</td></tr>';
@@ -605,7 +620,8 @@
         ? rowsKembali.map(k => {
             const kond = String(k.kondisi_masuk || 'Baik');
             const badge = kond === 'Baik' ? 'badge-ok' : (kond === 'Rusak Ringan' ? 'badge-warn' : 'badge-bad');
-            const foto = k.foto_url ? `<button type="button" class="btn btn-soft" style="padding:4px 9px;font-size:12px;" onclick="bukaFoto('${escapeAttr(k.foto_url)}','${escapeAttr(k.id_kembali + ' — ' + k.nama_pengembali)}')">Lihat</button>` : '-';
+            const rawFoto = ambilFotoUrl(k);
+            const foto = rawFoto ? `<button type="button" class="btn btn-soft" style="padding:4px 9px;font-size:12px;" onclick="bukaFoto('${escapeAttr(rawFoto)}','${escapeAttr(k.id_kembali + ' — ' + k.nama_pengembali)}')">Lihat</button>` : '-';
             return `<tr><td><b>${escapeHtml(k.id_kembali || '-')}</b></td><td>${escapeHtml(k.id_pinjam || '-')}</td><td>${escapeHtml(k.tanggal_kembali || '-')}</td><td>${escapeHtml(k.nama_pengembali || '-')}</td><td>${escapeHtml(k.kode_barang || '-')} (${escapeHtml(k.jumlah_kembali || 0)})</td><td><span class="badge ${badge}">${escapeHtml(kond)}</span></td><td>${foto}</td></tr>`;
           }).join('')
         : '<tr><td colspan="7" style="color:var(--muted);">Belum ada data pengembalian.</td></tr>';
