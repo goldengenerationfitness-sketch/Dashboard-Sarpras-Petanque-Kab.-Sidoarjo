@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sarpras Petanque Sidoarjo — Dashboard Inventaris</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <style>
+    :root {
+      --bg: #f3f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #14365d;
+      --primary-2: #1d4ed8;
+      --accent: #d97706;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --bad-bg: #fee2e2;
+      --bad-ink: #991b1b;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: linear-gradient(135deg, #0f2942 0%, #1d4ed8 100%);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 48px; height: 48px;
+      padding: 4px;
+      border-radius: 12px;
+      background: #ffffff;
+      color: var(--primary);
+      display: grid; place-items: center;
+      font-size: 18px; font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.4);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .brand-badge img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12.5px; color: rgba(255,255,255,0.84); }
+    .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill-status {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 26px; font-weight: 800; margin-top: 6px; color: var(--primary); }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .tabs {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .card-head h2 { margin: 0; font-size: 17px; }
+    .card-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .toolbar input, .toolbar select {
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+      background: var(--surface-2);
+    }
+    .toolbar input { flex: 1 1 240px; }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 16px;
+    }
+    .item-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb-wrap {
+      height: 168px;
+      background: #e2e8f0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb-placeholder { text-align: center; color: var(--muted); font-size: 12px; padding: 12px; }
+    .thumb-placeholder strong { display: block; font-size: 14px; color: #334155; margin-bottom: 2px; }
+    .item-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .kode { font-size: 11.5px; font-weight: 700; color: var(--primary-2); background: #eff6ff; padding: 3px 8px; border-radius: 999px; }
+    .kat { font-size: 11.5px; color: var(--muted); }
+    .item-title { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .item-desc { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .stock-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); text-align: center;
+    }
+    .stock-box { background: var(--surface-2); border-radius: 8px; padding: 6px 4px; }
+    .stock-box span { display: block; font-size: 10.5px; color: var(--muted); }
+    .stock-box b { font-size: 14px; }
+    .item-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+    .pj { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 13px; font-weight: 600; color: #1e293b; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 14px; background: #fff; font-family: inherit;
+    }
+    .btn {
+      border: 0; border-radius: 10px; padding: 10px 16px; font-size: 14px;
+      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-soft { background: #e2e8f0; color: var(--ink); }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .foto-preview-wrap { margin-top: 8px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .foto-preview-wrap img { display: none; width: 132px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+    .foto-meta { font-size: 12.5px; color: var(--muted); }
+
+    .msg { margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; display: none; }
+    .msg.ok { display: block; background: var(--ok-bg); color: var(--ok-ink); }
+    .msg.err { display: block; background: var(--bad-bg); color: var(--bad-ink); }
+    .msg.info { display: block; background: #eff6ff; color: #1e40af; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #fff; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { background: var(--surface-2); font-weight: 700; color: #334155; white-space: nowrap; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge-bad { background: var(--bad-bg); color: var(--bad-ink); }
+    .mini-link { color: #93c5fd; font-weight: 600; text-decoration: none; font-size: 12.5px; }
+
+    .lightbox {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(2, 6, 23, 0.84);
+      display: none; place-items: center; padding: 20px;
+    }
+    .lightbox.open { display: grid; }
+    .lightbox-box { max-width: 780px; width: 100%; background: #0f172a; color: #fff; border-radius: 16px; padding: 14px; }
+    .lightbox-box img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; background: #020617; }
+    .lightbox-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } .container { padding: 14px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">
+          <img id="logoImg" src="./logo.png" alt="Logo Petanque Sidoarjo" />
+          <span id="logoFallback" style="display:none;">PS</span>
+        </div>
+        <div>
+          <h1>Inventaris Sarpras Petanque Sidoarjo</h1>
+          <p>Sinkronisasi langsung Google Sheets &amp; Google Drive</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill-status" id="syncStatus">Memuat data...</span>
+        <button class="btn btn-light" type="button" id="btnRefresh">Refresh Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi"><div class="label">Jenis Sarpras</div><div class="val" id="kpiJenis">-</div><div class="sub">Terdaftar di master_inventaris</div></div>
+      <div class="kpi"><div class="label">Total Unit Fisik</div><div class="val" id="kpiTotal">-</div><div class="sub" id="kpiBaik">Kondisi baik: -</div></div>
+      <div class="kpi"><div class="label">Sedang Dipinjam</div><div class="val" id="kpiPinjam">-</div><div class="sub" id="kpiTransaksiAktif">0 transaksi aktif</div></div>
+      <div class="kpi"><div class="label">Total Pengembalian</div><div class="val" id="kpiKembali">-</div><div class="sub">Arsip tercatat di pengembalian</div></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="katalog">Katalog Inventaris</button>
+      <button class="tab-btn" type="button" data-tab="pinjam">Form Peminjaman</button>
+      <button class="tab-btn" type="button" data-tab="kembali">Form Pengembalian</button>
+      <button class="tab-btn" type="button" data-tab="tambah">Tambah Inventaris</button>
+      <button class="tab-btn" type="button" data-tab="riwayat">Riwayat Pinjam &amp; Kembali</button>
+    </nav>
+
+    <section class="panel active" id="panel-katalog">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Katalog &amp; Ketersediaan Barang</h2><p>Stok tersedia dihitung otomatis dari total unit dikurangi unit berstatus Dipinjam.</p></div>
+        </div>
+        <div class="toolbar">
+          <input id="cariBarang" type="search" placeholder="Cari kode, nama barang, lokasi/PJ, atau spesifikasi..." />
+          <select id="filterKategori"><option value="">Semua Kategori</option></select>
+        </div>
+        <div class="catalog-grid" id="catalogGrid"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-pinjam">
+      <div class="card">
+        <div class="card-head"><div><h2>Form Peminjaman Sarpras</h2><p>Data masuk ke tab <code>peminjaman</code> dan foto tersimpan ke folder Drive <code>pinjam</code>.</p></div></div>
+        <form id="formPinjam" class="form-grid">
+          <div class="field"><label for="p_tanggal">Tanggal Pinjam</label><input id="p_tanggal" type="date" required /></div>
+          <div class="field"><label for="p_rencana">Rencana Kembali</label><input id="p_rencana" type="date" /></div>
+          <div class="field"><label for="p_nama">Nama Peminjam / Atlet</label><input id="p_nama" type="text" required /></div>
+          <div class="field"><label for="p_wa">No. WhatsApp</label><input id="p_wa" type="text" /></div>
+          <div class="field full"><label for="p_alamat">Alamat / Domisili</label><input id="p_alamat" type="text" /></div>
+          <div class="field"><label for="p_barang">Pilih Barang</label><select id="p_barang" required><option value="">Memuat daftar barang...</option></select></div>
+          <div class="field"><label for="p_jumlah">Jumlah Dipinjam</label><input id="p_jumlah" type="number" min="1" value="1" required /></div>
+          <div class="field full"><label for="p_keperluan">Keperluan</label><input id="p_keperluan" type="text" /></div>
+          <div class="field full">
+            <label for="p_foto">Foto Barang Saat Dipinjam</label>
+            <input id="p_foto" type="file" accept="image/*" capture="environment" />
+            <div class="foto-preview-wrap"><img id="p_preview" alt="Pratinjau foto pinjam" /><div><div class="foto-meta" id="p_info">Belum ada foto dipilih.</div><button type="button" class="btn btn-soft" id="p_hapus" style="display:none;margin-top:6px;">Hapus Foto</button></div></div>
+          </div>
+          <div class="field full"><label for="p_catatan">Catatan</label><textarea id="p_catatan" rows="2"></textarea></div>
+          <div class="field full"><button type="submit" class="btn btn-primary" id="p_submit">Kirim Data Peminjaman</button></div>
+        </form>
+        <div class="msg" id="p_msg"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-kembali">
+      <div class="card">
+        <div class="card-head"><div><h2>Form Pengembalian Sarpras</h2><p>Arsip peminjaman tetap disimpan; status otomatis diubah menjadi <code>Dikembalikan</code>.</p></div></div>
+        <form id="formKembali" class="form-grid">
+          <div class="field full"><label for="k_pinjaman">Pilih Transaksi yang Masih Dipinjam</label><select id="k_pinjaman" required><option value="">Memuat daftar peminjaman aktif...</option></select></div>
+          <div class="field"><label for="k_tanggal">Tanggal Kembali</label><input id="k_tanggal" type="date" required /></div>
+          <div class="field"><label for="k_nama">Nama Yang Mengembalikan</label><input id="k_nama" type="text" required /></div>
+          <div class="field"><label for="k_jumlah">Jumlah Dikembalikan</label><input id="k_jumlah" type="number" min="1" value="1" required /></div>
+          <div class="field"><label for="k_kondisi">Kondisi Barang Saat Kembali</label><select id="k_kondisi" required><option value="Baik">Baik</option><option value="Rusak Ringan">Rusak Ringan</option><option value="Rusak Berat">Rusak Berat</option></select></div>
+          <div class="field full">
+            <label for="k_foto">Foto Kondisi Barang Saat Kembali</label>
+            <input id="k_foto" type="file" accept="image/*" capture="environment" />
+            <div class="foto-preview-wrap"><img id="k_preview" alt="Pratinjau foto kembali" /><div><div class="foto-meta" id="k_info">Belum ada foto dipilih.</div><button type="button" class="btn btn-soft" id="k_hapus" style="display:none;margin-top:6px;">Hapus Foto</button></div></div>
+          </div>
+          <div class="field full"><label for="k_catatan">Catatan Pemeriksa</label><textarea id="k_catatan" rows="2"></textarea></div>
+          <div class="field full"><button type="submit" class="btn btn-accent" id="k_submit">Kirim Pengembalian</button></div>
+        </form>
+        <div class="msg" id="k_msg"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-tambah">
+      <div class="card">
+        <div class="card-head"><div><h2>Tambah Inventaris Baru (Pengurus)</h2><p>Menambah baris baru ke <code>master_inventaris</code>.</p></div></div>
+        <form id="formTambah" class="form-grid">
+          <div class="field"><label for="t_kode">Kode Barang</label><input id="t_kode" type="text" required /></div>
+          <div class="field"><label for="t_satuan">Satuan</label><input id="t_satuan" type="text" value="pcs" required /></div>
+          <div class="field full"><label for="t_nama">Nama Barang</label><input id="t_nama" type="text" required /></div>
+          <div class="field"><label for="t_kategori">Kategori</label><select id="t_kategori" required><option value="Bola / Bosi">Bola / Bosi</option><option value="Circle & Lapangan">Circle &amp; Lapangan</option><option value="Karpet">Karpet</option><option value="Alat Ukur">Alat Ukur</option><option value="Perlengkapan Lain">Perlengkapan Lain</option></select></div>
+          <div class="field"><label for="t_periode">Asal / Periode</label><input id="t_periode" type="text" /></div>
+          <div class="field full"><label for="t_spek">Spesifikasi</label><input id="t_spek" type="text" /></div>
+          <div class="field"><label for="t_baik">Kondisi Baik</label><input id="t_baik" type="number" min="0" value="1" required /></div>
+          <div class="field"><label for="t_rr">Rusak Ringan</label><input id="t_rr" type="number" min="0" value="0" required /></div>
+          <div class="field"><label for="t_rb">Rusak Berat</label><input id="t_rb" type="number" min="0" value="0" required /></div>
+          <div class="field"><label for="t_pj">Lokasi / PJ</label><input id="t_pj" type="text" required /></div>
+          <div class="field full">
+            <label for="t_foto">Foto Barang</label>
+            <input id="t_foto" type="file" accept="image/*" capture="environment" />
+            <div class="foto-preview-wrap"><img id="t_preview" alt="Pratinjau foto inventaris" /><div><div class="foto-meta" id="t_info">Belum ada foto dipilih.</div><button type="button" class="btn btn-soft" id="t_hapus" style="display:none;margin-top:6px;">Hapus Foto</button></div></div>
+          </div>
+          <div class="field full"><label for="t_ket">Keterangan</label><textarea id="t_ket" rows="2"></textarea></div>
+          <div class="field full"><button type="submit" class="btn btn-primary" id="t_submit">Simpan ke Master Inventaris</button></div>
+        </form>
+        <div class="msg" id="t_msg"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-riwayat">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Riwayat Peminjaman</h2><p>Filter status untuk melihat siapa yang masih membawa barang.</p></div>
+          <select id="filterStatusPinjam" style="width:auto;min-width:170px;"><option value="">Semua Status</option><option value="Dipinjam">Dipinjam</option><option value="Dikembalikan">Dikembalikan</option></select>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Tanggal</th><th>Peminjam</th><th>Barang</th><th>Jumlah</th><th>Status</th><th>Foto</th></tr></thead><tbody id="tbodyPinjam"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Riwayat Pengembalian</h2><p>Catatan kondisi masuk dan bukti foto pengembalian.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>ID Kembali</th><th>ID Pinjam</th><th>Tanggal</th><th>Pengembali</th><th>Barang</th><th>Kondisi</th><th>Foto</th></tr></thead><tbody id="tbodyKembali"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-box">
+      <img id="lbImg" alt="Foto penuh" />
+      <div class="lightbox-bar">
+        <span id="lbCaption" style="font-size:13px;color:#cbd5e1;"></span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a id="lbLink" href="#" target="_blank" rel="noopener" class="mini-link">Buka di Drive</a>
+          <button type="button" class="btn btn-soft" id="lbClose" style="padding:6px 12px;">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const URL_SHEETS = 'https://script.google.com/macros/s/AKfycbyODGjA8072XT397JMNHJv3AoMuSeA1l6gkOFEVsrmBiY3BB5OMlb_rY90Aw6tOyrAl/exec';
+    const CACHE_KEY = 'petanque_sidoarjo_cache_v1';
+    const CACHE_TTL_MS = 3 * 60 * 1000;
+
+    // Fallback logo aman tanpa inline error yang memblokir
+    const logoImg = document.getElementById('logoImg');
+    const logoFallback = document.getElementById('logoFallback');
+    logoImg.addEventListener('error', () => {
+      logoImg.style.display = 'none';
+      logoFallback.style.display = 'grid';
+    });
+
+    // Pasang navigasi tab lebih dulu agar selalu bisa diklik
+    function aktifkanTab(namaTab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === namaTab));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + namaTab));
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => aktifkanTab(btn.dataset.tab));
+    });
+
+    const state = { inventaris: [], peminjaman: [], pengembalian: [] };
+    const fotoStore = { p: '', k: '', t: '' };
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    document.getElementById('p_tanggal').value = todayStr();
+    document.getElementById('k_tanggal').value = todayStr();
+
+    const lightbox = document.getElementById('lightbox');
+    function bukaFoto(url, caption) {
+      if (!url) return;
+      document.getElementById('lbImg').src = normalisasiFotoUrl(url);
+      document.getElementById('lbCaption').textContent = caption || 'Bukti Foto';
+      document.getElementById('lbLink').href = url;
+      lightbox.classList.add('open');
+    }
+    document.getElementById('lbClose').addEventListener('click', () => lightbox.classList.remove('open'));
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.classList.remove('open'); });
+
+    function extractDriveId(url) {
+      const s = String(url || '');
+      return (s.match(/\/d\/([a-zA-Z0-9_-]+)/) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/) || [])[1] || '';
+    }
+    function normalisasiFotoUrl(url) {
+      const id = extractDriveId(url);
+      return id ? `https://lh3.googleusercontent.com/d/${id}=w900` : url;
+    }
+    function setMsg(id, type, text) {
+      const el = document.getElementById(id);
+      el.className = 'msg ' + type;
+      el.textContent = text;
+    }
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function escapeAttr(v) { return escapeHtml(v).replace(/`/g, '&#96;'); }
+
+    function pasangUploader(prefix) {
+      const input = document.getElementById(prefix + '_foto');
+      const preview = document.getElementById(prefix + '_preview');
+      const info = document.getElementById(prefix + '_info');
+      const hapus = document.getElementById(prefix + '_hapus');
+      const reset = () => {
+        fotoStore[prefix] = ''; input.value = ''; preview.src = '';
+        preview.style.display = 'none'; hapus.style.display = 'none';
+        info.textContent = 'Belum ada foto dipilih.';
+      };
+      input.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) { reset(); return; }
+        info.textContent = 'Mengompres foto...';
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 900;
+            const skala = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * skala);
+            canvas.height = Math.round(img.height * skala);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            fotoStore[prefix] = canvas.toDataURL('image/jpeg', 0.72);
+            preview.src = fotoStore[prefix]; preview.style.display = 'block'; hapus.style.display = 'inline-flex';
+            info.textContent = `Siap dikirim (${canvas.width}x${canvas.height}px)`;
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      hapus.addEventListener('click', reset);
+      return reset;
+    }
+    const resetFotoPinjam = pasangUploader('p');
+    const resetFotoKembali = pasangUploader('k');
+    const resetFotoTambah = pasangUploader('t');
+
+    function hitungDipinjamPerKode() {
+      const map = {};
+      state.peminjaman.forEach(p => {
+        if (String(p.status || 'Dipinjam').trim().toLowerCase() !== 'dikembalikan') {
+          const kode = String(p.kode_barang || '').trim();
+          map[kode] = (map[kode] || 0) + Number(p.jumlah || 0);
+        }
+      });
+      return map;
+    }
+
+    function renderKPI() {
+      const totalUnit = state.inventaris.reduce((s, i) => s + Number(i.total_unit || 0), 0);
+      const totalBaik = state.inventaris.reduce((s, i) => s + Number(i.baik || 0), 0);
+      const aktif = state.peminjaman.filter(p => String(p.status || 'Dipinjam').toLowerCase() !== 'dikembalikan');
+      const unitPinjam = aktif.reduce((s, p) => s + Number(p.jumlah || 0), 0);
+      document.getElementById('kpiJenis').textContent = state.inventaris.length;
+      document.getElementById('kpiTotal').textContent = totalUnit;
+      document.getElementById('kpiBaik').textContent = `Kondisi baik: ${totalBaik}`;
+      document.getElementById('kpiPinjam').textContent = unitPinjam;
+      document.getElementById('kpiTransaksiAktif').textContent = `${aktif.length} transaksi aktif`;
+      document.getElementById('kpiKembali').textContent = state.pengembalian.length;
+    }
+
+    function renderKatalog() {
+      const q = document.getElementById('cariBarang').value.trim().toLowerCase();
+      const kat = document.getElementById('filterKategori').value;
+      const dipinjamMap = hitungDipinjamPerKode();
+      const filtered = state.inventaris.filter(it => {
+        const matchKat = !kat || String(it.kategori || '') === kat;
+        const text = `${it.kode} ${it.nama} ${it.kategori} ${it.spesifikasi} ${it.lokasi_pj}`.toLowerCase();
+        return matchKat && (!q || text.includes(q));
+      });
+      const grid = document.getElementById('catalogGrid');
+      if (!filtered.length) {
+        grid.innerHTML = '<p style="color:var(--muted);">Belum ada barang atau tidak cocok dengan filter.</p>';
+        return;
+      }
+      grid.innerHTML = filtered.map(it => {
+        const total = Number(it.total_unit || 0);
+        const sedangPinjam = dipinjamMap[String(it.kode || '').trim()] || 0;
+        const tersedia = Math.max(0, total - sedangPinjam);
+        const imgUrl = it.foto_url ? normalisasiFotoUrl(it.foto_url) : '';
+        const thumbHtml = imgUrl
+          ? `<img src="${imgUrl}" alt="${escapeHtml(it.nama)}" loading="lazy" />`
+          : `<div class="thumb-placeholder"><strong>${escapeHtml(it.kode)}</strong>Belum ada foto di Sheets</div>`;
+        return `
+          <article class="item-card">
+            <div class="thumb-wrap" onclick="bukaFoto('${escapeAttr(it.foto_url || '')}','${escapeAttr(it.kode + ' — ' + it.nama)}')">${thumbHtml}</div>
+            <div class="item-body">
+              <div class="item-top"><span class="kode">${escapeHtml(it.kode || '-')}</span><span class="kat">${escapeHtml(it.kategori || '-')}</span></div>
+              <h3 class="item-title">${escapeHtml(it.nama || '-')}</h3>
+              <p class="item-desc">${escapeHtml(it.spesifikasi || it.keterangan || 'Tanpa catatan spesifikasi')}</p>
+              <div class="stock-row">
+                <div class="stock-box"><span>Total</span><b>${total}</b></div>
+                <div class="stock-box"><span>Dipinjam</span><b>${sedangPinjam}</b></div>
+                <div class="stock-box"><span>Tersedia</span><b>${tersedia}</b></div>
+              </div>
+              <div class="item-foot">
+                <span class="pj">PJ: ${escapeHtml(it.lokasi_pj || '-')}</span>
+                <button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:12px;" onclick="pilihBarangPinjam('${escapeAttr(it.kode)}')">Pinjam</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function pilihBarangPinjam(kode) {
+      document.getElementById('p_barang').value = kode;
+      aktifkanTab('pinjam');
+      document.getElementById('p_nama').focus();
+    }
+
+    function renderDropdowns() {
+      const selKat = document.getElementById('filterKategori');
+      const prevKat = selKat.value;
+      const cats = [...new Set(state.inventaris.map(i => i.kategori).filter(Boolean))];
+      selKat.innerHTML = '<option value="">Semua Kategori</option>' + cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+      selKat.value = prevKat;
+
+      const dipinjamMap = hitungDipinjamPerKode();
+      const selBrg = document.getElementById('p_barang');
+      const prevBrg = selBrg.value;
+      selBrg.innerHTML = '<option value="">-- Pilih Barang --</option>' + state.inventaris.map(it => {
+        const total = Number(it.total_unit || 0);
+        const tersedia = Math.max(0, total - (dipinjamMap[String(it.kode || '').trim()] || 0));
+        return `<option value="${escapeAttr(it.kode)}">${escapeHtml(it.kode)} — ${escapeHtml(it.nama)} (Tersedia: ${tersedia}/${total})</option>`;
+      }).join('');
+      if (prevBrg) selBrg.value = prevBrg;
+
+      const aktif = state.peminjaman.filter(p => String(p.status || 'Dipinjam').toLowerCase() !== 'dikembalikan');
+      document.getElementById('k_pinjaman').innerHTML = aktif.length
+        ? '<option value="">-- Pilih Transaksi Aktif --</option>' + aktif.map(p => `<option value="${escapeAttr(p.id_pinjam)}">${escapeHtml(p.id_pinjam)} — ${escapeHtml(p.nama)} (${escapeHtml(p.kode_barang)} x ${p.jumlah})</option>`).join('')
+        : '<option value="">Tidak ada peminjaman aktif</option>';
+
+      let maxNum = 0;
+      state.inventaris.forEach(it => { const m = String(it.kode || '').match(/(\d+)$/); if (m) maxNum = Math.max(maxNum, Number(m[1])); });
+      const inputKode = document.getElementById('t_kode');
+      if (!inputKode.value || inputKode.value.startsWith('PTS-')) inputKode.value = 'PTS-' + String(maxNum + 1).padStart(3, '0');
+    }
+
+    function renderRiwayat() {
+      const filterStatus = document.getElementById('filterStatusPinjam').value;
+      const rowsPinjam = [...state.peminjaman].reverse().filter(p => !filterStatus || String(p.status || 'Dipinjam') === filterStatus);
+      document.getElementById('tbodyPinjam').innerHTML = rowsPinjam.length
+        ? rowsPinjam.map(p => {
+            const st = String(p.status || 'Dipinjam');
+            const badge = st.toLowerCase() === 'dikembalikan' ? 'badge-ok' : 'badge-warn';
+            const foto = p.foto_url ? `<button type="button" class="btn btn-soft" style="padding:4px 9px;font-size:12px;" onclick="bukaFoto('${escapeAttr(p.foto_url)}','${escapeAttr(p.id_pinjam + ' — ' + p.nama)}')">Lihat</button>` : '-';
+            return `<tr><td><b>${escapeHtml(p.id_pinjam || '-')}</b></td><td>${escapeHtml(p.tanggal || '-')}</td><td>${escapeHtml(p.nama || '-')}</td><td>${escapeHtml(p.kode_barang || '')} ${escapeHtml(p.nama_barang || '')}</td><td>${escapeHtml(p.jumlah || 0)}</td><td><span class="badge ${badge}">${escapeHtml(st)}</span></td><td>${foto}</td></tr>`;
+          }).join('')
+        : '<tr><td colspan="7" style="color:var(--muted);">Belum ada data peminjaman.</td></tr>';
+
+      const rowsKembali = [...state.pengembalian].reverse();
+      document.getElementById('tbodyKembali').innerHTML = rowsKembali.length
+        ? rowsKembali.map(k => {
+            const kond = String(k.kondisi_masuk || 'Baik');
+            const badge = kond === 'Baik' ? 'badge-ok' : (kond === 'Rusak Ringan' ? 'badge-warn' : 'badge-bad');
+            const foto = k.foto_url ? `<button type="button" class="btn btn-soft" style="padding:4px 9px;font-size:12px;" onclick="bukaFoto('${escapeAttr(k.foto_url)}','${escapeAttr(k.id_kembali + ' — ' + k.nama_pengembali)}')">Lihat</button>` : '-';
+            return `<tr><td><b>${escapeHtml(k.id_kembali || '-')}</b></td><td>${escapeHtml(k.id_pinjam || '-')}</td><td>${escapeHtml(k.tanggal_kembali || '-')}</td><td>${escapeHtml(k.nama_pengembali || '-')}</td><td>${escapeHtml(k.kode_barang || '-')} (${escapeHtml(k.jumlah_kembali || 0)})</td><td><span class="badge ${badge}">${escapeHtml(kond)}</span></td><td>${foto}</td></tr>`;
+          }).join('')
+        : '<tr><td colspan="7" style="color:var(--muted);">Belum ada data pengembalian.</td></tr>';
+    }
+
+    function terapkanData(data) {
+      state.inventaris = data.inventaris || data.inventory || [];
+      state.peminjaman = data.peminjaman || data.loans || [];
+      state.pengembalian = data.pengembalian || data.returns || [];
+      renderKPI(); renderDropdowns(); renderKatalog(); renderRiwayat();
+    }
+
+    async function muatSemuaData(paksaFresh = false) {
+      const syncEl = document.getElementById('syncStatus');
+      if (!paksaFresh) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (cached && cached.data && (Date.now() - cached.ts) < CACHE_TTL_MS) {
+            terapkanData(cached.data);
+            syncEl.textContent = 'Cache • menyegarkan...';
+          }
+        } catch (_) {}
+      }
+      if (!state.inventaris.length) {
+        document.getElementById('catalogGrid').innerHTML = '<p style="color:var(--muted);">Memuat katalog dari Google Sheets...</p>';
+        syncEl.textContent = 'Menyinkronkan...';
+      }
+      try {
+        const res = await fetch(URL_SHEETS, { cache: 'no-store' });
+        const data = await res.json();
+        terapkanData(data);
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (_) {}
+        syncEl.textContent = `Terhubung • ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
+      } catch (err) {
+        syncEl.textContent = state.inventaris.length ? 'Mode cache' : 'Gagal sinkron';
+        if (!state.inventaris.length) {
+          document.getElementById('catalogGrid').innerHTML = '<p style="color:var(--muted);">Gagal memuat data awal. Klik Refresh Data untuk mencoba lagi.</p>';
+        }
+      }
+    }
+
+    async function kirimPost(payload) {
+      await fetch(URL_SHEETS, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    }
+
+    document.getElementById('formPinjam').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('p_submit');
+      const kode = document.getElementById('p_barang').value;
+      const item = state.inventaris.find(i => String(i.kode) === String(kode));
+      const idPinjam = 'PJM-' + Date.now();
+      btn.disabled = true; setMsg('p_msg', 'info', 'Mengirim data peminjaman & foto...');
+      try {
+        await kirimPost({ aksi: 'buat_peminjaman', action: 'buat_peminjaman', id_pinjam: idPinjam, tanggal: document.getElementById('p_tanggal').value, nama: document.getElementById('p_nama').value.trim(), no_wa: document.getElementById('p_wa').value.trim(), alamat: document.getElementById('p_alamat').value.trim() || '-', kode_barang: kode, nama_barang: item ? item.nama : '', jumlah: Number(document.getElementById('p_jumlah').value || 1), keperluan: document.getElementById('p_keperluan').value.trim(), rencana_kembali: document.getElementById('p_rencana').value, catatan: document.getElementById('p_catatan').value.trim(), foto_base64: fotoStore.p });
+        setMsg('p_msg', 'ok', `Terkirim (${idPinjam}). Menyegarkan data...`);
+        e.target.reset(); resetFotoPinjam(); document.getElementById('p_tanggal').value = todayStr();
+        localStorage.removeItem(CACHE_KEY);
+        setTimeout(() => muatSemuaData(true), 1800);
+      } catch (err) { setMsg('p_msg', 'err', 'Gagal mengirim: ' + err.message); } finally { btn.disabled = false; }
+    });
+
+    document.getElementById('k_pinjaman').addEventListener('change', (e) => {
+      const p = state.peminjaman.find(x => String(x.id_pinjam) === String(e.target.value));
+      if (!p) return;
+      document.getElementById('k_nama').value = p.nama || '';
+      document.getElementById('k_jumlah').value = p.jumlah || 1;
+    });
+
+    document.getElementById('formKembali').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('k_submit');
+      const p = state.peminjaman.find(x => String(x.id_pinjam) === String(document.getElementById('k_pinjaman').value));
+      if (!p) return;
+      btn.disabled = true; setMsg('k_msg', 'info', 'Mengirim pengembalian & foto...');
+      try {
+        await kirimPost({ aksi: 'buat_pengembalian', action: 'buat_pengembalian', id_pinjam: p.id_pinjam, tanggal_kembali: document.getElementById('k_tanggal').value, nama_pengembali: document.getElementById('k_nama').value.trim(), kode_barang: p.kode_barang || '', jumlah_kembali: Number(document.getElementById('k_jumlah').value || 1), kondisi_masuk: document.getElementById('k_kondisi').value, catatan_pemeriksa: document.getElementById('k_catatan').value.trim(), foto_base64: fotoStore.k });
+        setMsg('k_msg', 'ok', `Pengembalian ${p.id_pinjam} terkirim. Menyegarkan data...`);
+        e.target.reset(); resetFotoKembali(); document.getElementById('k_tanggal').value = todayStr();
+        localStorage.removeItem(CACHE_KEY);
+        setTimeout(() => muatSemuaData(true), 1800);
+      } catch (err) { setMsg('k_msg', 'err', 'Gagal mengirim: ' + err.message); } finally { btn.disabled = false; }
+    });
+
+    document.getElementById('formTambah').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('t_submit');
+      const baik = Number(document.getElementById('t_baik').value || 0);
+      const rr = Number(document.getElementById('t_rr').value || 0);
+      const rb = Number(document.getElementById('t_rb').value || 0);
+      const total = baik + rr + rb;
+      const kode = document.getElementById('t_kode').value.trim();
+      btn.disabled = true; setMsg('t_msg', 'info', 'Menyimpan inventaris baru & foto...');
+      try {
+        await kirimPost({ aksi: 'tambah_inventaris', action: 'tambah_inventaris', kode, nama: document.getElementById('t_nama').value.trim(), kategori: document.getElementById('t_kategori').value, spesifikasi: document.getElementById('t_spek').value.trim(), satuan: document.getElementById('t_satuan').value.trim() || 'pcs', total_unit: total, baik, rusak_ringan: rr, rusak_berat: rb, asal_periode: document.getElementById('t_periode').value.trim(), lokasi_pj: document.getElementById('t_pj').value.trim(), keterangan: document.getElementById('t_ket').value.trim(), foto_base64: fotoStore.t });
+        setMsg('t_msg', 'ok', `Barang ${kode} (total ${total}) terkirim. Menyegarkan data...`);
+        e.target.reset(); resetFotoTambah(); document.getElementById('t_satuan').value = 'pcs'; document.getElementById('t_kode').value = '';
+        localStorage.removeItem(CACHE_KEY);
+        setTimeout(() => muatSemuaData(true), 1800);
+      } catch (err) { setMsg('t_msg', 'err', 'Gagal mengirim: ' + err.message); } finally { btn.disabled = false; }
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', () => muatSemuaData(true));
+    document.getElementById('cariBarang').addEventListener('input', renderKatalog);
+    document.getElementById('filterKategori').addEventListener('change', renderKatalog);
+    document.getElementById('filterStatusPinjam').addEventListener('change', renderRiwayat);
+
+    muatSemuaData(false);
+  </script>
+</body>
+</html>
