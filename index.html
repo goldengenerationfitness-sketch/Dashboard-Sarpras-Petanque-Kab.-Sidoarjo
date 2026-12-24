@@ -379,7 +379,7 @@
 
   <div class="lightbox" id="lightbox">
     <div class="lightbox-box">
-      <img id="lbImg" alt="Foto penuh" />
+      <img id="lbImg" alt="Foto penuh" onerror="handleImgError(this, this.dataset.raw)" />
       <div class="lightbox-bar">
         <span id="lbCaption" style="font-size:13px;color:#cbd5e1;"></span>
         <div style="display:flex;gap:8px;align-items:center;">
@@ -435,14 +435,33 @@
     function normalisasiFotoUrl(url) {
       const clean = String(url || '').trim();
       const id = extractDriveId(clean);
-      return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w900` : clean;
+      return id ? `https://lh3.googleusercontent.com/d/${id}=w900` : clean;
+    }
+    function handleImgError(img, rawUrl) {
+      const id = extractDriveId(rawUrl);
+      const step = Number(img.dataset.fbStep || '0');
+      if (id && step === 0) {
+        img.dataset.fbStep = '1';
+        img.src = `https://drive.google.com/thumbnail?id=${id}&sz=w900`;
+        return;
+      }
+      if (id && step === 1) {
+        img.dataset.fbStep = '2';
+        img.src = `https://drive.google.com/uc?export=view&id=${id}`;
+        return;
+      }
+      img.style.display = 'none';
     }
 
     const lightbox = document.getElementById('lightbox');
     function bukaFoto(url, caption) {
       const clean = String(url || '').trim();
       if (!clean) return;
-      document.getElementById('lbImg').src = normalisasiFotoUrl(clean);
+      const lbImg = document.getElementById('lbImg');
+      lbImg.dataset.raw = clean;
+      lbImg.dataset.fbStep = '0';
+      lbImg.style.display = 'block';
+      lbImg.src = normalisasiFotoUrl(clean);
       document.getElementById('lbCaption').textContent = caption || 'Bukti Foto';
       document.getElementById('lbLink').href = clean;
       lightbox.classList.add('open');
@@ -544,7 +563,7 @@
         const rawFoto = ambilFotoUrl(it);
         const imgUrl = rawFoto ? normalisasiFotoUrl(rawFoto) : '';
         const thumbHtml = imgUrl
-          ? `<img src="${imgUrl}" alt="${escapeHtml(it.nama)}" loading="lazy" />`
+          ? `<img src="${imgUrl}" alt="${escapeHtml(it.nama)}" loading="lazy" data-raw="${escapeAttr(rawFoto)}" data-fb-step="0" onerror="handleImgError(this, this.dataset.raw)" />`
           : `<div class="thumb-placeholder"><strong>${escapeHtml(it.kode)}</strong>Belum ada foto di Sheets</div>`;
         return `
           <article class="item-card">
